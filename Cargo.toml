@@ -3,4 +3,8 @@ name = "slink"
 version = "0.1.0"
 edition = "2024"
 
+[[bin]]
+name = "slink-daemon"
+path = "src/bin/daemon/main.rs"
+
 [dependencies]
