@@ -1,11 +1,12 @@
 use std::env::current_exe;
 use std::io::{ErrorKind, Write};
+use std::os::unix::net::UnixStream;
 use std::process::Command;
 use std::{fs::File, io};
 
-use crate::cli::constants::{DAEMON_EXE_NAME, SYSTEMD_SERVICE_PATH};
+use slink::common::constants::{DAEMON_EXE_NAME, DAEMON_SOCKET_PATH, SYSTEMD_SERVICE_PATH};
 
-pub fn setup() -> Result<(), io::Error> {
+pub fn setup() -> std::io::Result<()> {
     let exe_path = current_exe()?;
     let server_path = exe_path
         .parent()
@@ -22,10 +23,7 @@ pub fn setup() -> Result<(), io::Error> {
     if let Err(e) = create_res
         && ErrorKind::PermissionDenied == e.kind()
     {
-        return Err(io::Error::new(
-            io::ErrorKind::Other,
-            "permission denied when starting slink daemon. run setup as root: sudo slink setup",
-        ));
+        return permission_denied_err("setup");
     }
 
     let mut file = File::create(SYSTEMD_SERVICE_PATH)?;
@@ -37,6 +35,12 @@ pub fn setup() -> Result<(), io::Error> {
         .arg(SYSTEMD_SERVICE_PATH)
         .spawn()?;
 
+    Ok(())
+}
+
+pub fn add() -> std::io::Result<()> {
+    let mut stream = UnixStream::connect(DAEMON_SOCKET_PATH)?;
+    stream.write(b"Hello World!")?;
     Ok(())
 }
 
@@ -61,4 +65,11 @@ fn format_service_template(server_path: &str) -> String {
         .map(str::trim_start)
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+fn permission_denied_err(cmd: &str) -> std::io::Result<()> {
+    Err(io::Error::new(
+        io::ErrorKind::Other,
+        format!("Permission denied when running slink {cmd}. Run slink as root: sudo slink {cmd}"),
+    ))
 }
