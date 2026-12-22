@@ -4,7 +4,9 @@ use std::os::unix::net::UnixStream;
 use std::process::Command;
 use std::{fs::File, io};
 
-use slink::common::constants::{DAEMON_EXE_NAME, DAEMON_SOCKET_PATH, SYSTEMD_SERVICE_PATH};
+use slink::common::constants::{
+    DAEMON_EXE_NAME, DAEMON_SOCKET_PATH, DAEMON_STATE_DIR_NAME, SYSTEMD_SERVICE_PATH,
+};
 
 pub fn setup() -> std::io::Result<()> {
     let exe_path = current_exe()?;
@@ -53,11 +55,12 @@ fn format_service_template(server_path: &str) -> String {
     
     [Service]
     ExecStart={}
+    StateDirectory={}
     
     [Install]
     WantedBy=multi-user.target
     ",
-        server_path
+        server_path, DAEMON_STATE_DIR_NAME
     );
 
     template
